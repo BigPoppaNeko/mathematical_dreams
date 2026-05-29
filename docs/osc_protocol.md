@@ -1,88 +1,120 @@
-# Protocolo OSC — Mathematical Dreams
+# Protocolo OSC — Dream Engine v2
 
-Referencia de puertos y direcciones para la comunicación entre sistemas.
+El protocolo sigue el esquema:
+
+```
+/md/{fenómeno}/{dominio}/{parámetro}   valor
+```
+
+Donde `md` = Mathematical Dreams, `fenómeno` es el nombre del Phenomenon,
+`dominio` es `state`, `audio`, o `visual`.
 
 ---
 
 ## Puertos
 
-| Sistema | Escucha en | Envía a |
-|---|---|---|
-| SuperCollider | `57120` | — |
-| TouchDesigner | `9000` | — |
-| Python (feedback) | `8000` | `57120`, `9000` |
+| Sistema        | Escucha en | Enviado por |
+|----------------|------------|-------------|
+| SuperCollider  | `57120`    | Python      |
+| TouchDesigner  | `9000`     | Python      |
+| Python feedback| `8000`     | SC / TD     |
 
 ---
 
-## Direcciones SuperCollider
+## Mensajes del Motor (lifecycle)
 
-### Control de síntesis
-
-| Dirección | Tipo | Descripción |
-|---|---|---|
-| `/synth/freq` | `float` | Frecuencia del oscilador principal (Hz) |
-| `/synth/amp` | `float` | Amplitud global (0.0 – 1.0) |
-| `/synth/pan` | `float` | Panorámica (-1.0 izquierda, 1.0 derecha) |
-| `/synth/cutoff` | `float` | Frecuencia de corte del filtro (Hz) |
-| `/synth/res` | `float` | Resonancia del filtro (0.0 – 1.0) |
-
-### Control de patrones
-
-| Dirección | Tipo | Descripción |
-|---|---|---|
-| `/pattern/tempo` | `float` | Tempo en BPM |
-| `/pattern/start` | — | Iniciar secuenciador |
-| `/pattern/stop` | — | Detener secuenciador |
-| `/pattern/note` | `int` | Nota MIDI a tocar inmediatamente |
-
-### Experimentos
-
-| Dirección | Tipo | Descripción |
-|---|---|---|
-| `/experiment/param_a` | `float` | Parámetro genérico A (uso por experimento) |
-| `/experiment/param_b` | `float` | Parámetro genérico B |
-| `/experiment/param_c` | `float` | Parámetro genérico C |
-| `/experiment/trigger` | `int` | Trigger de evento (0 o 1) |
+| Dirección              | Tipo     | Descripción                         |
+|------------------------|----------|-------------------------------------|
+| `/md/engine/load`      | `string` | Nombre del fenómeno cargado         |
+| `/md/engine/start`     | —        | El fenómeno empieza a correr        |
+| `/md/engine/stop`      | —        | El fenómeno se detiene              |
+| `/md/clock/bpm`        | `float`  | Tempo global del motor              |
+| `/md/clock/beat`       | `int`    | Pulso global (contador)             |
 
 ---
 
-## Direcciones TouchDesigner
+## Mensajes de Estado (broadcast → todos)
 
-| Dirección | Tipo | Descripción |
-|---|---|---|
-| `/visual/x` | `float` | Posición X de elemento (-1.0 – 1.0) |
-| `/visual/y` | `float` | Posición Y de elemento (-1.0 – 1.0) |
-| `/visual/z` | `float` | Posición Z de elemento (-1.0 – 1.0) |
-| `/visual/scale` | `float` | Escala de elemento |
-| `/visual/color_r` | `float` | Canal rojo (0.0 – 1.0) |
-| `/visual/color_g` | `float` | Canal verde |
-| `/visual/color_b` | `float` | Canal azul |
-| `/visual/brightness` | `float` | Brillo global |
-| `/visual/param_a` | `float` | Parámetro genérico A |
-| `/visual/param_b` | `float` | Parámetro genérico B |
+Emitidos en cada paso del fenómeno. Los keys del dict `step()` definen
+las direcciones automáticamente:
 
----
-
-## Ejemplo de uso desde Python
-
-```python
-from pythonosc.udp_client import SimpleUDPClient
-
-sc = SimpleUDPClient("127.0.0.1", 57120)
-td = SimpleUDPClient("127.0.0.1", 9000)
-
-# El mismo valor matemático a ambos sistemas
-valor = calcular_fractal(x, y)
-
-sc.send_message("/synth/freq", valor * 880 + 110)
-td.send_message("/visual/brightness", valor)
 ```
+/md/{nombre}/state/{key}   float
+```
+
+Ejemplos:
+```
+/md/logistic/state/x       0.732
+/md/lorenz/state/x         -8.431
+/md/lorenz/state/y          15.2
+/md/lorenz/state/z          28.7
+/md/lissajous/state/x       0.866
+/md/lissajous/state/speed   2.341
+```
+
+---
+
+## Trigger Bundle (→ SuperCollider)
+
+Para síntesis percusiva/discreta, se envía un bundle compacto en cada paso:
+
+```
+/md/{nombre}/trigger   [freq: float, amp: float, pan: float, dur: float]
+```
+
+SC recibe los cuatro valores en un solo mensaje → `Synth(\md_perc, [...])`
+
+---
+
+## Mensajes de Audio (→ SuperCollider)
+
+Parámetros individuales para síntesis continua (p. ej. Lorenz):
+
+| Dirección                    | Tipo    | Descripción                    |
+|------------------------------|---------|--------------------------------|
+| `/md/{nombre}/audio/freq`    | `float` | Frecuencia Hz                  |
+| `/md/{nombre}/audio/amp`     | `float` | Amplitud [0, 1]                |
+| `/md/{nombre}/audio/pan`     | `float` | Panorámica [-1, 1]             |
+| `/md/{nombre}/audio/mod_ratio`| `float`| Ratio de modulación FM         |
+| `/md/{nombre}/audio/cutoff`  | `float` | Frecuencia de corte Hz         |
+| `/md/{nombre}/audio/note_dur`| `float` | Duración de nota (s)           |
+
+---
+
+## Mensajes Visuales (→ TouchDesigner)
+
+| Dirección                      | Tipo    | Descripción                  |
+|--------------------------------|---------|------------------------------|
+| `/md/{nombre}/visual/x`        | `float` | Posición X normalizada [-1,1]|
+| `/md/{nombre}/visual/y`        | `float` | Posición Y normalizada [-1,1]|
+| `/md/{nombre}/visual/z`        | `float` | Posición Z normalizada [-1,1]|
+| `/md/{nombre}/visual/hue`      | `float` | Tono de color [0, 1]         |
+| `/md/{nombre}/visual/saturation`| `float`| Saturación [0, 1]            |
+| `/md/{nombre}/visual/brightness`| `float`| Brillo [0, 1]                |
+| `/md/{nombre}/visual/scale`    | `float` | Escala relativa              |
+| `/md/{nombre}/visual/trail`    | `float` | Longitud de estela (pasos)   |
 
 ---
 
 ## Convenciones
 
-- Todos los valores flotantes normalizados entre `0.0` y `1.0` salvo que se indique lo contrario.
-- Las frecuencias siempre en Hz.
-- Los ángulos siempre en radianes.
-- Los parámetros de experimentos específicos se documentan en el `notes.md` de cada experimento.
+- Todos los floats normalizados en [0,1] o [-1,1] según dominio.
+- Frecuencias siempre en Hz.
+- Ángulos siempre en radianes.
+- El estado bruto puede contener valores no normalizados (son los valores matemáticos directos).
+- Cada fenómeno documenta sus rangos reales en su docstring.
+
+---
+
+## Fenómenos registrados
+
+| Nombre       | Clase Python     | Tipo matemático        |
+|--------------|------------------|------------------------|
+| `logistic`   | LogisticMap      | Mapa iterativo         |
+| `lorenz`     | LorenzAttractor  | ODE caótica            |
+| `lissajous`  | LissajousCurve   | Curva paramétrica      |
+| `mandelbrot` | *(pendiente)*    | Conjunto fractal       |
+| `julia`      | *(pendiente)*    | Familia fractal        |
+| `gameoflife` | *(pendiente)*    | Autómata celular       |
+| `harmonic`   | *(pendiente)*    | Serie armónica         |
+| `polyrhythm` | *(pendiente)*    | Teoría de números      |

@@ -1,0 +1,14 @@
+# Dream Engine — dependencias Python
+
+# OSC
+python-osc>=1.8.0
+
+# Matemáticas
+numpy>=1.24.0
+scipy>=1.10.0       # ODE solvers (RK4 para Lorenz preciso, etc.)
+
+# Visualización de desarrollo (exploración, no producción)
+matplotlib>=3.7.0
+
+# Utilidades
+tqdm>=4.65.0        # progress bars para generación offline
