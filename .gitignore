@@ -1,0 +1,56 @@
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# ─── SuperCollider ────────────────────────────────────────
+# Archivos de grabación de audio
+supercollider/recordings/
+*.wav
+*.aif
+*.aiff
+*.flac
+
+# Archivos temporales de SC
+*.scswp
+
+# ─── TouchDesigner ────────────────────────────────────────
+# Backups automáticos
+*.toe.bak
+*.tox.bak
+Backup/
+
+# ─── Shaders / binarios compilados ────────────────────────
+*.spv
+*.glslc
+
+# ─── Sistema operativo ────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+
+# ─── Editores ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── Datos generados ──────────────────────────────────────
+# Datasets de experimentos (pueden ser grandes)
+experiments/**/data/*.npy
+experiments/**/data/*.csv
+experiments/**/output/
+
+# ─── Variables de entorno ─────────────────────────────────
+.env
+.env.local
